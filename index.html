@@ -13,7 +13,7 @@
 :root{
   --bg:#edf3f3; --surface:#ffffff; --ink:#14273f; --muted:#5b6b7c; --line:#d3dfe1;
   --turq:#0b7f84; --turq-soft:#d6eeee; --lapis:#1f3f78; --saffron:#c98a07; --saffron-soft:#fbefd2;
-  --again:#b5462f; --again-soft:#f7e1dc;
+  --again:#b5462f; --again-soft:#f7e1dc; --scrim:rgba(14,30,45,.45);
   --display:"Sora","Vazirmatn",ui-sans-serif,system-ui,sans-serif;
   --body:"Inter","Vazirmatn",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
   --script:"Vazirmatn","Segoe UI","Tahoma",sans-serif;
@@ -21,11 +21,11 @@
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0c1622; --surface:#142335; --ink:#e7eef4; --muted:#93a4b5; --line:#24384e;
   --turq:#3cc2c4; --turq-soft:#123a40; --lapis:#8fb0ec; --saffron:#f0b53a; --saffron-soft:#3a2e12;
-  --again:#f08a72; --again-soft:#3d211b; color-scheme:dark}}
+  --again:#f08a72; --again-soft:#3d211b; --scrim:rgba(0,0,0,.6); color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0c1622; --surface:#142335; --ink:#e7eef4; --muted:#93a4b5; --line:#24384e;
   --turq:#3cc2c4; --turq-soft:#123a40; --lapis:#8fb0ec; --saffron:#f0b53a; --saffron-soft:#3a2e12;
-  --again:#f08a72; --again-soft:#3d211b; color-scheme:dark}
+  --again:#f08a72; --again-soft:#3d211b; --scrim:rgba(0,0,0,.6); color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
 .wrap{max-width:720px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:20px}
@@ -88,6 +88,22 @@ td.sc{font-family:var(--script);font-size:1.4rem;line-height:1.3}
 td.k{width:22px;color:var(--turq);font-weight:700}
 tr.topic td{font-family:var(--display);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--saffron);padding-top:18px;border-bottom:0;font-weight:600}
 td small{display:block;color:var(--muted);font-weight:400}
+.tools{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+.ovl{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:16px max(16px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+@media (min-width:600px){.ovl{align-items:center}}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;width:100%;max-width:520px;display:flex;flex-direction:column;gap:12px;max-height:100%;overflow:auto}
+.sheet h2{font-family:var(--display);margin:0;font-size:1.15rem}
+.sheet label{display:flex;flex-direction:column;gap:4px;font-size:.8125rem;color:var(--muted);min-width:0}
+.sheet input,.sheet textarea{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:9px 12px;font:inherit;font-size:1rem;width:100%;min-width:0}
+.sheet textarea{font-size:.8125rem;font-family:ui-monospace,Consolas,monospace;resize:vertical}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.edBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.primary{border:0;background:var(--turq);color:var(--surface);font:600 .875rem var(--body);padding:8px 16px;border-radius:10px;cursor:pointer}
+.danger{color:var(--again)}
+td.ed{width:34px;text-align:right}
+td.ed button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:2px 6px;border-radius:6px}
+td.ed button:hover{color:var(--turq)}
+.mine{font-size:.8125rem;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
 @media (max-width:480px){.card{height:260px}.face{padding:22px}}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -146,6 +162,10 @@ td small{display:block;color:var(--muted);font-weight:400}
       <button id="again" data-i="again">Повторить</button>
       <button id="know" data-i="know">Знаю</button>
     </div>
+    <div class="tools">
+      <button class="ghost" id="editCard" data-i="editCard">✎ Изменить карточку</button>
+      <button class="ghost addWord" data-i="addWord">+ Добавить слово</button>
+    </div>
   </div>
   <div class="done" id="done" hidden>
     <h2 data-i="doneH">Тема пройдена</h2>
@@ -158,9 +178,47 @@ td small{display:block;color:var(--muted);font-weight:400}
   <p class="sub" style="margin:0" data-i="keys">Пробел — перевернуть · ← повторить · → знаю</p>
 
   <section class="list">
-    <div class="listhead"><h2 data-i="allWords">Все слова</h2><input id="q" type="search" placeholder="Поиск по фарси или русскому" aria-label="Поиск"></div>
+    <div class="listhead"><h2 data-i="allWords">Все слова</h2><input id="q" type="search" placeholder="Поиск по фарси или русскому" aria-label="Поиск"><button class="ghost addWord" data-i="addWord">+ Добавить слово</button></div>
+    <div class="mine" id="mine"></div>
     <div style="overflow-x:auto"><table id="tbl"></table></div>
   </section>
+</div>
+
+<div class="ovl" id="ed" hidden>
+  <form class="sheet" id="edForm" autocomplete="off">
+    <h2 id="edH">Новое слово</h2>
+    <label><span data-i="eF">Фарси</span><input id="eF" required></label>
+    <label><span data-i="eR">Перевод (рус)</span><input id="eR" required></label>
+    <label><span data-i="eE">Перевод (англ) — необязательно</span><input id="eE"></label>
+    <label><span data-i="eN">Заметка — необязательно</span><input id="eN"></label>
+    <div class="row2">
+      <label><span data-i="eT">Тема</span><input id="eT" list="topicList"></label>
+      <label><span data-i="eD">Дата урока</span><input id="eD" type="date"></label>
+    </div>
+    <datalist id="topicList"></datalist>
+    <div class="edBtns">
+      <button type="button" class="ghost danger" id="eDel" data-i="edDel">Удалить</button>
+      <button type="button" class="ghost" id="eUndo" data-i="edUndo">Вернуть как было</button>
+      <span style="flex:1"></span>
+      <button type="button" class="ghost" id="eCancel" data-i="cancel">Отмена</button>
+      <button type="submit" class="primary" data-i="save">Сохранить</button>
+    </div>
+  </form>
+</div>
+
+<div class="ovl" id="tr" hidden>
+  <div class="sheet">
+    <h2 data-i="trH">Перенос правок</h2>
+    <p class="sub" style="margin:0" data-i="trP"></p>
+    <textarea id="trTxt" rows="6" spellcheck="false"></textarea>
+    <p class="sub" style="margin:0" id="trMsg"></p>
+    <div class="edBtns">
+      <button type="button" class="ghost" id="trCopy" data-i="trCopy">Скопировать</button>
+      <button type="button" class="ghost" id="trLoad" data-i="trLoad">Загрузить вставленный код</button>
+      <span style="flex:1"></span>
+      <button type="button" class="primary" id="trClose" data-i="close">Готово</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -2274,9 +2332,19 @@ for(const [topic,block] of Object.entries(RAW)){
     if(f&&r) CARDS.push({id:topic+"::"+f,f,r,n:note,e:e||r,en:en||EN_NOTE[note]||note,fe:f.replace(/глагол/g,"verb"),t:topic,d:(dLines[i]||"").replace("~",""),o:CARDS.length});
   });
 }
-const TOPICS=Object.keys(RAW);
+let TOPICS=Object.keys(RAW);
 
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+// Свои правки (хранятся на этом устройстве): EDITS[id] — изменённая встроенная карточка или {del:1}, ADDED — свои новые слова.
+let EDITS=LS.get("fa-edits",{}), ADDED=LS.get("fa-added",[]);
+if(typeof EDITS!=="object"||Array.isArray(EDITS)||!EDITS) EDITS={}; if(!Array.isArray(ADDED)) ADDED=[];
+const ORIG={};
+CARDS.forEach(c=>{ORIG[c.id]={f:c.f,r:c.r,e:c.e,n:c.n,en:c.en,t:c.t,d:c.d}});
+const fixFe=c=>{c.fe=c.f.replace(/глагол/g,"verb")};
+for(const id in EDITS){const i=CARDS.findIndex(c=>c.id===id);if(i<0)continue;if(EDITS[id].del)CARDS.splice(i,1);else{Object.assign(CARDS[i],EDITS[id]);fixFe(CARDS[i])}}
+ADDED.forEach(a=>{if(!a||!a.f||!a.r)return;const c={...a,o:CARDS.length};fixFe(c);CARDS.push(c)});
+function calcTopics(){const have=new Set(CARDS.map(c=>c.t));TOPICS=[...new Set([...Object.keys(RAW),...CARDS.map(c=>c.t)])].filter(t=>have.has(t))}
+calcTopics();
 // Интервальное повторение: srs[id]=[уровень, день следующего повтора]. «Знаю» поднимает уровень, «Повторить» сбрасывает.
 const INT=[0,1,3,7,14,30,60,120], NEW_PER_DAY=15;
 const today=(()=>{const d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000)})();
@@ -2302,6 +2370,8 @@ Object.assign(UI.ru,{modeToday:"На сегодня",modeAll:"Все карто�
 Object.assign(UI.en,{modeToday:"Today",modeAll:"All cards",todayStat:"for today",more:"10 more new words",tagNew:"new",tagDue:"review",doneTodayH:"Done for today!",doneTodayP:"Come back tomorrow: the site will pick what's due for review. Want more? Take some new words.",doneAllNewP:"No new words left in this selection. Come back tomorrow for review."});
 Object.assign(UI.ru,{lesson:"Урок",dmOnly:"только этот день",dmFrom:"с этого дня",allDates:"Все даты",noDate:"Учебник (без даты)"});
 Object.assign(UI.en,{lesson:"Lesson",dmOnly:"this day only",dmFrom:"from this day on",allDates:"All dates",noDate:"Textbook (no date)"});
+Object.assign(UI.ru,{editCard:"✎ Изменить карточку",addWord:"+ Добавить слово",edNew:"Новое слово",edEdit:"Изменить карточку",eF:"Фарси",eR:"Перевод (рус)",eE:"Перевод (англ) — необязательно",eN:"Заметка — необязательно",eT:"Тема",eD:"Дата урока",edDel:"Удалить",sure2:"Точно удалить?",edUndo:"Вернуть как было",cancel:"Отмена",save:"Сохранить",trH:"Перенос правок",trP:"Твои правки хранятся только в этом браузере. Скопируй код и вставь его на другом устройстве в это же окно, или отправь его в чат Claude, чтобы слова попали на сайт навсегда.",trCopy:"Скопировать",trLoad:"Загрузить вставленный код",close:"Готово",copied:"Скопировано",copyFail:"Выдели код и скопируй вручную",badCode:"Не получилось прочитать код",loaded:"Загружено",mineL:"Мои правки",mAdd:"добавлено",mEd:"изменено",mDel:"удалено",unDel:"Вернуть удалённые",myTopic:"Мои слова"});
+Object.assign(UI.en,{editCard:"✎ Edit card",addWord:"+ Add word",edNew:"New word",edEdit:"Edit card",eF:"Farsi",eR:"Translation (Russian)",eE:"Translation (English) — optional",eN:"Note — optional",eT:"Topic",eD:"Lesson date",edDel:"Delete",sure2:"Delete for sure?",edUndo:"Restore original",cancel:"Cancel",save:"Save",trH:"Move my edits",trP:"Your edits live only in this browser. Copy the code and paste it here on another device, or send it to Claude in chat so the words go on the site for good.",trCopy:"Copy",trLoad:"Load pasted code",close:"Done",copied:"Copied",copyFail:"Select the code and copy it by hand",badCode:"Couldn't read that code",loaded:"Loaded",mineL:"My edits",mAdd:"added",mEd:"edited",mDel:"deleted",unDel:"Restore deleted",myTopic:"Мои слова"});
 const MON={ru:["янв","фев","мар","апр","мая","июн","июл","авг","сен","окт","ноя","дек"],en:["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"]};
 const fmtD=d=>{const [m,day]=d.split("-").map(Number);return lang==="en"?MON.en[m-1]+" "+day:day+" "+MON.ru[m-1]};
 let dateF=LS.get("fa-date","all"), dmode=LS.get("fa-dmode","only");
@@ -2394,10 +2464,10 @@ function renderList(){
   for(const t of TOPICS){
     const rows=CARDS.filter(c=>c.t===t&&(!q||(c.f+" "+c.r+" "+c.n+" "+c.e+" "+c.en).toLowerCase().includes(q)));
     if(!rows.length) continue;
-    html+=`<tr class="topic"><td colspan="3">${esc(TN(t))} · ${rows.length}</td></tr>`;
-    html+=rows.map(c=>`<tr><td${/^[؀-ۿ\s]+$/.test(c.f)?' class="sc"':''}>${esc(fw(c))}</td><td>${esc(tw(c))}${tn(c)?`<small>${esc(tn(c))}</small>`:""}</td><td class="k">${learned(c)?"✓":""}</td></tr>`).join("");
+    html+=`<tr class="topic"><td colspan="4">${esc(TN(t))} · ${rows.length}</td></tr>`;
+    html+=rows.map(c=>`<tr><td${/^[؀-ۿ\s]+$/.test(c.f)?' class="sc"':''}>${esc(fw(c))}</td><td>${esc(tw(c))}${tn(c)?`<small>${esc(tn(c))}</small>`:""}</td><td class="k">${learned(c)?"✓":""}</td><td class="ed"><button data-id="${esc(c.id)}" aria-label="${L("edEdit")}" title="${L("edEdit")}">✎</button></td></tr>`).join("");
   }
-  $("tbl").innerHTML=html||`<tr><td colspan="3">${L("none")}</td></tr>`;
+  $("tbl").innerHTML=html||`<tr><td colspan="4">${L("none")}</td></tr>`;
 }
 function setDir(d){dir=d;LS.set("fa-dir",d);$("dirFa").setAttribute("aria-pressed",d==="fa");$("dirRu").setAttribute("aria-pressed",d==="ru");render()}
 function setLang(l){lang=l;LS.set("fa-lang",l);const en=l==="en";
@@ -2408,7 +2478,7 @@ function setLang(l){lang=l;LS.set("fa-lang",l);const en=l==="en";
   $("h1").replaceChildren(en?"Farsi ":"Фарси ",Object.assign(document.createElement("span"),{textContent:en?"with Amin":"с Амином"}));
   $("card").setAttribute("aria-label",L("flip"));
   document.documentElement.lang=l;document.title=en?"Farsi with Amin":"Фарси с Амином";
-  renderChips();renderDates();render();renderList()}
+  renderChips();renderDates();render();renderList();renderMine()}
 $("dateSel").addEventListener("change",e=>{dateF=e.target.value;LS.set("fa-date",dateF);renderDates();build(true)});
 $("dmOnly").addEventListener("click",()=>{dmode="only";LS.set("fa-dmode",dmode);renderDates();build(true)});
 $("dmFrom").addEventListener("click",()=>{dmode="from";LS.set("fa-dmode",dmode);renderDates();build(true)});
@@ -2434,11 +2504,89 @@ $("langRu").addEventListener("click",()=>setLang("ru"));
 $("langEn").addEventListener("click",()=>setLang("en"));
 $("q").addEventListener("input",renderList);
 document.addEventListener("keydown",e=>{
-  if(e.target.tagName==="INPUT")return;
+  if(!$("ed").hidden||!$("tr").hidden){if(e.key==="Escape"){closeEd();$("tr").hidden=true}return}
+  if(/^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(e.target.tagName)&&e.code==="Space")return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;
   if(e.code==="Space"){e.preventDefault();flip()}
   else if(e.key==="ArrowRight")answer(true);
   else if(e.key==="ArrowLeft")answer(false);
 });
+// --- редактор карточек
+let edCard=null;
+const pad=n=>String(n).padStart(2,"0");
+const todayMD=()=>{const n=new Date();return pad(n.getMonth()+1)+"-"+pad(n.getDate())};
+const isMine=c=>c.id.startsWith("my::");
+function resetArm(b){delete b.dataset.armed;b.textContent=L(b.dataset.i)}
+function openEd(c){
+  edCard=c||null;
+  $("edH").textContent=L(c?"edEdit":"edNew");
+  $("eF").value=c?c.f:""; $("eR").value=c?c.r:""; $("eE").value=c&&c.e!==c.r?c.e:""; $("eN").value=c?c.n:"";
+  $("eT").value=c?c.t:(topic!=="all"?topic:L("myTopic"));
+  const d=c?c.d:todayMD();
+  $("eD").value=d?new Date().getFullYear()+"-"+d:"";
+  $("topicList").replaceChildren(...TOPICS.map(t=>Object.assign(document.createElement("option"),{value:t})));
+  $("eDel").hidden=!c; $("eUndo").hidden=!(c&&EDITS[c.id]); resetArm($("eDel"));
+  $("ed").hidden=false; setTimeout(()=>$("eF").focus(),30);
+}
+function closeEd(){$("ed").hidden=true;edCard=null}
+function refreshAll(){calcTopics();if(topic!=="all"&&!TOPICS.includes(topic)){topic="all";LS.set("fa-topic",topic)}renderChips();renderDates();render();renderList();renderMine()}
+function renderMine(){
+  const v=Object.values(EDITS), ne=v.filter(x=>!x.del).length, nd=v.filter(x=>x.del).length;
+  $("mine").innerHTML=`<span>${L("mineL")}: ${L("mAdd")} ${ADDED.length} · ${L("mEd")} ${ne} · ${L("mDel")} ${nd}</span><button class="ghost" id="trOpen">${L("trH")}</button>${nd?`<button class="ghost" id="unDel">${L("unDel")}</button>`:""}`;
+}
+document.querySelectorAll(".addWord").forEach(b=>b.addEventListener("click",()=>openEd(null)));
+$("editCard").addEventListener("click",()=>{if(deck.length)openEd(deck[pos%deck.length])});
+$("tbl").addEventListener("click",e=>{const b=e.target.closest("button[data-id]");if(!b)return;const c=CARDS.find(c=>c.id===b.dataset.id);if(c)openEd(c)});
+$("eCancel").addEventListener("click",closeEd);
+$("ed").addEventListener("click",e=>{if(e.target.id==="ed")closeEd()});
+$("edForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const v={f:$("eF").value.trim(),r:$("eR").value.trim(),n:$("eN").value.trim(),t:$("eT").value.trim()||L("myTopic"),d:($("eD").value||"").slice(5)};
+  if(!v.f||!v.r) return;
+  v.e=$("eE").value.trim()||v.r;
+  const c=edCard;
+  v.en=c&&v.n===c.n?c.en:v.n;
+  if(c){
+    Object.assign(c,v);fixFe(c);
+    if(isMine(c)){const a=ADDED.find(a=>a.id===c.id);if(a)Object.assign(a,v);LS.set("fa-added",ADDED)}
+    else{EDITS[c.id]=v;LS.set("fa-edits",EDITS)}
+  } else {
+    const nc={id:"my::"+Date.now().toString(36),...v};
+    ADDED.push(nc);LS.set("fa-added",ADDED);
+    const card={...nc,o:CARDS.length};fixFe(card);CARDS.push(card);
+  }
+  closeEd();refreshAll();
+});
+$("eDel").addEventListener("click",function(){
+  if(!this.dataset.armed){this.dataset.armed="1";this.textContent=L("sure2");return}
+  const c=edCard; if(!c) return;
+  if(isMine(c)){ADDED=ADDED.filter(a=>a.id!==c.id);LS.set("fa-added",ADDED)}
+  else{EDITS[c.id]={del:1};LS.set("fa-edits",EDITS)}
+  const ci=CARDS.indexOf(c); if(ci>=0) CARDS.splice(ci,1);
+  const i=deck.indexOf(c); if(i>=0){deck.splice(i,1);if(deck.length)pos=pos%deck.length}
+  closeEd();refreshAll();
+});
+$("eUndo").addEventListener("click",()=>{const c=edCard;if(!c)return;delete EDITS[c.id];LS.set("fa-edits",EDITS);Object.assign(c,ORIG[c.id]);fixFe(c);closeEd();refreshAll()});
+$("mine").addEventListener("click",e=>{
+  if(e.target.id==="trOpen"){$("trTxt").value=JSON.stringify({edits:EDITS,added:ADDED});$("trMsg").textContent="";$("tr").hidden=false}
+  if(e.target.id==="unDel"){for(const id in EDITS) if(EDITS[id].del) delete EDITS[id];LS.set("fa-edits",EDITS);location.reload()}
+});
+$("trCopy").addEventListener("click",()=>{
+  const t=$("trTxt"); t.value=JSON.stringify({edits:EDITS,added:ADDED}); t.select();
+  try{navigator.clipboard.writeText(t.value).then(()=>$("trMsg").textContent=L("copied"),()=>$("trMsg").textContent=L("copyFail"))}catch(err){$("trMsg").textContent=L("copyFail")}
+});
+$("trLoad").addEventListener("click",()=>{
+  try{
+    const d=JSON.parse($("trTxt").value.trim());
+    if(!d||typeof d!=="object") throw 0;
+    if(d.edits&&typeof d.edits==="object") Object.assign(EDITS,d.edits);
+    if(Array.isArray(d.added)) d.added.forEach(a=>{if(a&&a.id&&a.f&&a.r&&!ADDED.some(x=>x.id===a.id))ADDED.push(a)});
+    LS.set("fa-edits",EDITS);LS.set("fa-added",ADDED);
+    $("trMsg").textContent=L("loaded"); setTimeout(()=>location.reload(),500);
+  }catch(err){$("trMsg").textContent=L("badCode")}
+});
+$("trClose").addEventListener("click",()=>{$("tr").hidden=true});
+$("tr").addEventListener("click",e=>{if(e.target.id==="tr")$("tr").hidden=true});
 if(topic!=="all"&&!TOPICS.includes(topic)) topic="all";
 renderChips(); setDir(dir); setLang(lang); build(true);
 </script>
